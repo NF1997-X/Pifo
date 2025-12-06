@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+
+{% block title %}PhoneInfoga - Single Phone Analysis{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-phone"></i> Phone Number Analysis
+                </h4>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">
+                    Enter a phone number to perform comprehensive OSINT analysis including carrier information, 
+                    validation, and social media footprint research.
+                </p>
+                
+                <form method="POST" action="{{ url_for('analyze_phone') }}" id="phoneForm">
+                    <div class="mb-3">
+                        <label for="phone_number" class="form-label">Phone Number</label>
+                        <div class="input-group">
+                            <span class="input-group-text">
+                                <i class="fas fa-phone"></i>
+                            </span>
+                            <input type="text" 
+                                   class="form-control" 
+                                   id="phone_number" 
+                                   name="phone_number" 
+                                   placeholder="e.g., +1 555-123-4567, +33 6 12 34 56 78"
+                                   required>
+                        </div>
+                        <div class="form-text">
+                            Supported formats: International (+1 555-123-4567), E164 (+15551234567), National (555-123-4567)
+                        </div>
+                        <div id="validation-feedback" class="mt-2"></div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-6">
+                            <button type="submit" class="btn btn-primary w-100" id="analyzeBtn">
+                                <i class="fas fa-search"></i> Analyze Phone Number
+                            </button>
+                        </div>
+                        <div class="col-md-6">
+                            <button type="button" class="btn btn-outline-secondary w-100" onclick="clearForm()">
+                                <i class="fas fa-trash"></i> Clear
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Quick Examples -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-lightbulb"></i> Example Phone Numbers
+                </h5>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">Click on an example to try it:</p>
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="list-group">
+                            <button type="button" class="list-group-item list-group-item-action" onclick="fillExample('+1 555-123-4567')">
+                                <strong>+1 555-123-4567</strong><br>
+                                <small class="text-muted">US Number</small>
+                            </button>
+                            <button type="button" class="list-group-item list-group-item-action" onclick="fillExample('+44 20 7946 0958')">
+                                <strong>+44 20 7946 0958</strong><br>
+                                <small class="text-muted">UK Number</small>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="list-group">
+                            <button type="button" class="list-group-item list-group-item-action" onclick="fillExample('+33 1 42 68 53 00')">
+                                <strong>+33 1 42 68 53 00</strong><br>
+                                <small class="text-muted">France Number</small>
+                            </button>
+                            <button type="button" class="list-group-item list-group-item-action" onclick="fillExample('+49 30 12345678')">
+                                <strong>+49 30 12345678</strong><br>
+                                <small class="text-muted">Germany Number</small>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Privacy Notice -->
+        <div class="alert alert-info mt-4">
+            <h6><i class="fas fa-shield-alt"></i> Privacy & Ethics Notice</h6>
+            <p class="mb-0">
+                This tool uses only publicly available information and ethical analysis methods. 
+                Please ensure you have proper authorization before analyzing phone numbers and comply with 
+                all applicable privacy laws and regulations.
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+function fillExample(phoneNumber) {
+    document.getElementById('phone_number').value = phoneNumber;
+    validatePhone();
+}
+
+function clearForm() {
+    document.getElementById('phone_number').value = '';
+    document.getElementById('validation-feedback').innerHTML = '';
+}
+
+function validatePhone() {
+    const phoneNumber = document.getElementById('phone_number').value;
+    const feedbackDiv = document.getElementById('validation-feedback');
+    
+    if (!phoneNumber.trim()) {
+        feedbackDiv.innerHTML = '';
+        return;
+    }
+    
+    // Basic client-side validation
+    if (phoneNumber.length < 7) {
+        feedbackDiv.innerHTML = '<div class="text-warning"><i class="fas fa-exclamation-triangle"></i> Phone number seems too short</div>';
+        return;
+    }
+    
+    if (phoneNumber.length > 15) {
+        feedbackDiv.innerHTML = '<div class="text-warning"><i class="fas fa-exclamation-triangle"></i> Phone number seems too long</div>';
+        return;
+    }
+    
+    if (phoneNumber.startsWith('+')) {
+        feedbackDiv.innerHTML = '<div class="text-success"><i class="fas fa-check"></i> International format detected</div>';
+    } else {
+        feedbackDiv.innerHTML = '<div class="text-info"><i class="fas fa-info-circle"></i> Consider adding country code for better accuracy</div>';
+    }
+}
+
+// Real-time validation
+document.getElementById('phone_number').addEventListener('input', validatePhone);
+
+// Form submission handling
+document.getElementById('phoneForm').addEventListener('submit', function(e) {
+    const btn = document.getElementById('analyzeBtn');
+    btn.innerHTML = '<i class="spinner-border spinner-border-sm"></i> Analyzing...';
+    btn.disabled = true;
+});
+</script>
+{% endblock %}

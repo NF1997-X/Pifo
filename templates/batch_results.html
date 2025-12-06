@@ -1,0 +1,174 @@
+{% extends "base.html" %}
+
+{% block title %}Batch Results - PhoneInfoga{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-chart-bar"></i> Batch Analysis Results</h2>
+            <div>
+                <button class="btn btn-outline-primary" onclick="exportBatchResults()">
+                    <i class="fas fa-download"></i> Export All
+                </button>
+                <a href="{{ url_for('batch_analysis') }}" class="btn btn-secondary">
+                    <i class="fas fa-plus"></i> New Batch
+                </a>
+            </div>
+        </div>
+        
+        <!-- Batch Overview -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle"></i> Batch Overview
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <h6>Batch Name:</h6>
+                        <p class="lead">{{ results.batch_name }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h6>Total Numbers:</h6>
+                        <p class="text-primary">{{ results.total }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h6>Successful:</h6>
+                        <p class="text-success">{{ results.successful }}</p>
+                    </div>
+                    <div class="col-md-3">
+                        <h6>Processed:</h6>
+                        <p class="text-muted">{{ results.timestamp }}</p>
+                    </div>
+                </div>
+                
+                <!-- Progress Bar -->
+                <div class="progress mt-3">
+                    {% set success_rate = (results.successful / results.total * 100) if results.total > 0 else 0 %}
+                    <div class="progress-bar bg-success" style="width: {{ success_rate }}%">
+                        {{ "%.1f"|format(success_rate) }}% Success Rate
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Results Table -->
+        <div class="card">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-table"></i> Detailed Results
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if results.results %}
+                    <div class="table-responsive">
+                        <table class="table table-striped" id="batchResultsTable">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Phone Number</th>
+                                    <th>Status</th>
+                                    <th>Country</th>
+                                    <th>Carrier</th>
+                                    <th>Line Type</th>
+                                    <th>Formatted</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for result in results.results %}
+                                <tr>
+                                    <td>{{ loop.index }}</td>
+                                    <td>
+                                        <code>{{ result.phone_number }}</code>
+                                    </td>
+                                    <td>
+                                        {% if result.status == 'success' %}
+                                            <span class="badge bg-success">Success</span>
+                                        {% elif result.status == 'invalid' %}
+                                            <span class="badge bg-warning">Invalid</span>
+                                        {% else %}
+                                            <span class="badge bg-danger">Error</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if result.status == 'success' %}
+                                            {{ result.data.country_name or 'Unknown' }}
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if result.status == 'success' %}
+                                            {{ result.data.carrier or 'Unknown' }}
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if result.status == 'success' %}
+                                            <span class="badge bg-secondary">{{ result.data.line_type or 'Unknown' }}</span>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if result.status == 'success' %}
+                                            <small>{{ result.data.formatted_international or 'N/A' }}</small>
+                                        {% elif result.error %}
+                                            <small class="text-danger">{{ result.error }}</small>
+                                        {% else %}
+                                            <span class="text-muted">-</span>
+                                        {% endif %}
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% else %}
+                    <div class="text-center text-muted py-4">
+                        <i class="fas fa-exclamation-circle fa-3x mb-3"></i>
+                        <p>No results available for this batch.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function exportBatchResults() {
+    const results = {{ results | tojson }};
+    
+    // Create CSV content
+    const headers = ['Phone Number', 'Status', 'Country', 'Carrier', 'Line Type', 'Formatted'];
+    const csvRows = [headers.join(',')];
+    
+    results.results.forEach(result => {
+        const row = [
+            result.phone_number,
+            result.status,
+            result.status === 'success' ? (result.data.country_name || '') : '',
+            result.status === 'success' ? (result.data.carrier || '') : '',
+            result.status === 'success' ? (result.data.line_type || '') : '',
+            result.status === 'success' ? (result.data.formatted_international || '') : (result.error || '')
+        ];
+        csvRows.push(row.map(field => `"${field}"`).join(','));
+    });
+    
+    const csvContent = csvRows.join('\n');
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+    const link = document.createElement("a");
+    const url = URL.createObjectURL(blob);
+    link.setAttribute("href", url);
+    link.setAttribute("download", `batch_${results.batch_name.replace(/[^a-zA-Z0-9]/g, '_')}_results.csv`);
+    link.style.visibility = 'hidden';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+}
+</script>
+{% endblock %}

@@ -1,0 +1,239 @@
+{% extends "base.html" %}
+
+{% block title %}Batch Analysis - PhoneInfoga{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card">
+            <div class="card-header">
+                <h4 class="mb-0">
+                    <i class="fas fa-list"></i> Batch Phone Number Analysis
+                </h4>
+            </div>
+            <div class="card-body">
+                <p class="text-muted">
+                    Analyze multiple phone numbers at once. Enter one phone number per line (maximum 100 numbers per batch).
+                </p>
+                
+                <form method="POST" action="{{ url_for('batch_analyze') }}" id="batchForm">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="batch_name" class="form-label">Batch Name (Optional)</label>
+                                <input type="text" 
+                                       class="form-control" 
+                                       id="batch_name" 
+                                       name="batch_name" 
+                                       placeholder="e.g., Customer Phone List">
+                                <div class="form-text">
+                                    If not provided, an automatic name will be generated
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label class="form-label">Batch Statistics</label>
+                                <div class="d-flex justify-content-between">
+                                    <span>Numbers entered: <span id="numberCount">0</span></span>
+                                    <span>Limit: 100</span>
+                                </div>
+                                <div class="progress" style="height: 5px;">
+                                    <div class="progress-bar" id="numberProgress" style="width: 0%"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="mb-3">
+                        <label for="phone_numbers" class="form-label">Phone Numbers</label>
+                        <textarea class="form-control" 
+                                  id="phone_numbers" 
+                                  name="phone_numbers" 
+                                  rows="15" 
+                                  placeholder="Enter phone numbers, one per line:
++1 555-123-4567
++44 20 7946 0958
++33 1 42 68 53 00
++49 30 12345678"
+                                  required></textarea>
+                        <div class="form-text">
+                            Supported formats: International, E164, National. One number per line.
+                        </div>
+                        <div id="batch-validation-feedback" class="mt-2"></div>
+                    </div>
+                    
+                    <div class="row">
+                        <div class="col-md-4">
+                            <button type="submit" class="btn btn-primary w-100" id="batchAnalyzeBtn">
+                                <i class="fas fa-play"></i> Start Batch Analysis
+                            </button>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="button" class="btn btn-outline-secondary w-100" onclick="loadExample()">
+                                <i class="fas fa-lightbulb"></i> Load Example
+                            </button>
+                        </div>
+                        <div class="col-md-4">
+                            <button type="button" class="btn btn-outline-danger w-100" onclick="clearBatch()">
+                                <i class="fas fa-trash"></i> Clear All
+                            </button>
+                        </div>
+                    </div>
+                </form>
+            </div>
+        </div>
+        
+        <!-- Tips and Guidelines -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-info-circle"></i> Tips & Guidelines
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Formatting Tips</h6>
+                        <ul>
+                            <li>Include country codes for best results</li>
+                            <li>Use international format (+1 555-123-4567)</li>
+                            <li>Remove any extra text or labels</li>
+                            <li>One phone number per line only</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>Performance Notes</h6>
+                        <ul>
+                            <li>Maximum 100 numbers per batch</li>
+                            <li>Large batches may take several minutes</li>
+                            <li>Invalid numbers will be skipped</li>
+                            <li>Results can be exported after completion</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Batches -->
+        <div class="card mt-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-history"></i> Recent Batch Analyses
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="table-responsive">
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Batch Name</th>
+                                <th>Numbers</th>
+                                <th>Status</th>
+                                <th>Created</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="recentBatches">
+                            <tr>
+                                <td colspan="5" class="text-center text-muted">
+                                    No recent batch analyses found
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Processing Notice -->
+        <div class="alert alert-info mt-4">
+            <h6><i class="fas fa-clock"></i> Processing Information</h6>
+            <p class="mb-0">
+                Batch processing may take time depending on the number of phone numbers. 
+                Each number is analyzed for carrier information, validation, and social media presence. 
+                Please be patient during the analysis process.
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+function updateBatchStats() {
+    const textarea = document.getElementById('phone_numbers');
+    const lines = textarea.value.trim().split('\n').filter(line => line.trim() !== '');
+    const count = lines.length;
+    
+    document.getElementById('numberCount').textContent = count;
+    
+    const percentage = Math.min((count / 100) * 100, 100);
+    const progressBar = document.getElementById('numberProgress');
+    progressBar.style.width = percentage + '%';
+    
+    if (count > 100) {
+        progressBar.classList.remove('bg-primary');
+        progressBar.classList.add('bg-danger');
+        document.getElementById('batch-validation-feedback').innerHTML = 
+            '<div class="text-danger"><i class="fas fa-exclamation-triangle"></i> Too many numbers! Maximum 100 allowed.</div>';
+        document.getElementById('batchAnalyzeBtn').disabled = true;
+    } else if (count > 80) {
+        progressBar.classList.remove('bg-primary', 'bg-danger');
+        progressBar.classList.add('bg-warning');
+        document.getElementById('batch-validation-feedback').innerHTML = 
+            '<div class="text-warning"><i class="fas fa-info-circle"></i> Large batch - processing may take several minutes.</div>';
+        document.getElementById('batchAnalyzeBtn').disabled = false;
+    } else {
+        progressBar.classList.remove('bg-warning', 'bg-danger');
+        progressBar.classList.add('bg-primary');
+        document.getElementById('batch-validation-feedback').innerHTML = '';
+        document.getElementById('batchAnalyzeBtn').disabled = false;
+    }
+}
+
+function loadExample() {
+    const exampleNumbers = `+1 555-123-4567
++44 20 7946 0958
++33 1 42 68 53 00
++49 30 12345678
++81 3-1234-5678
++61 2 9876 5432`;
+    
+    document.getElementById('phone_numbers').value = exampleNumbers;
+    document.getElementById('batch_name').value = 'Example International Numbers';
+    updateBatchStats();
+}
+
+function clearBatch() {
+    document.getElementById('phone_numbers').value = '';
+    document.getElementById('batch_name').value = '';
+    updateBatchStats();
+}
+
+// Event listeners
+document.getElementById('phone_numbers').addEventListener('input', updateBatchStats);
+
+// Form submission handling
+document.getElementById('batchForm').addEventListener('submit', function(e) {
+    const btn = document.getElementById('batchAnalyzeBtn');
+    const count = document.getElementById('numberCount').textContent;
+    
+    if (parseInt(count) === 0) {
+        e.preventDefault();
+        alert('Please enter at least one phone number.');
+        return;
+    }
+    
+    if (parseInt(count) > 100) {
+        e.preventDefault();
+        alert('Maximum 100 numbers allowed per batch.');
+        return;
+    }
+    
+    btn.innerHTML = '<i class="spinner-border spinner-border-sm"></i> Processing Batch...';
+    btn.disabled = true;
+});
+
+// Initialize
+updateBatchStats();
+</script>
+{% endblock %}

@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+
+{% block title %}Analysis Results - PhoneInfoga{% endblock %}
+
+{% block content %}
+<div class="row">
+    <div class="col-lg-12">
+        <!-- Header -->
+        <div class="d-flex justify-content-between align-items-center mb-4">
+            <h2><i class="fas fa-chart-line"></i> Analysis Results</h2>
+            <div>
+                <button class="btn btn-outline-primary" onclick="exportResults()">
+                    <i class="fas fa-download"></i> Export
+                </button>
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">
+                    <i class="fas fa-plus"></i> New Analysis
+                </a>
+            </div>
+        </div>
+        
+        <!-- Phone Number Overview -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-phone"></i> Phone Number Overview
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>Original Input:</h6>
+                        <p class="lead">{{ results.phone_number }}</p>
+                        
+                        {% if results.number_info.formatted_international %}
+                        <h6>International Format:</h6>
+                        <p class="text-primary">{{ results.number_info.formatted_international }}</p>
+                        {% endif %}
+                        
+                        {% if results.number_info.formatted_e164 %}
+                        <h6>E164 Format:</h6>
+                        <p><code>{{ results.number_info.formatted_e164 }}</code></p>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h6>Validation Status:</h6>
+                        {% if results.number_info.is_valid %}
+                            <span class="badge bg-success"><i class="fas fa-check"></i> Valid</span>
+                        {% else %}
+                            <span class="badge bg-danger"><i class="fas fa-times"></i> Invalid</span>
+                        {% endif %}
+                        
+                        {% if results.number_info.is_possible %}
+                            <span class="badge bg-info">Possible</span>
+                        {% endif %}
+                        
+                        <h6 class="mt-3">Contact Name:</h6>
+                        {% if results.social_data.contact_name %}
+                            <p class="text-success"><i class="fas fa-user"></i> {{ results.social_data.contact_name }}</p>
+                        {% else %}
+                            <p class="text-muted">Not found</p>
+                        {% endif %}
+                        
+                        <h6 class="mt-3">Analysis Time:</h6>
+                        <p class="text-muted">{{ results.timestamp }}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Location Tracking & Map -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-map-marker-alt"></i> Location Tracking
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if results.number_info.location_data and results.number_info.location_data.coordinates %}
+                <div class="row">
+                    <div class="col-md-8">
+                        <div id="location-map" style="height: 400px; border-radius: 8px;"></div>
+                    </div>
+                    <div class="col-md-4">
+                        <h6><i class="fas fa-globe"></i> Geographic Information</h6>
+                        {% if results.number_info.location_data.area_info %}
+                        <ul class="list-unstyled">
+                            {% if results.number_info.location_data.area_info.city %}
+                            <li><strong>City:</strong> {{ results.number_info.location_data.area_info.city }}</li>
+                            {% endif %}
+                            {% if results.number_info.location_data.area_info.state %}
+                            <li><strong>State:</strong> {{ results.number_info.location_data.area_info.state }}</li>
+                            {% endif %}
+                            {% if results.number_info.location_data.area_info.area_code %}
+                            <li><strong>Area Code:</strong> {{ results.number_info.location_data.area_info.area_code }}</li>
+                            {% endif %}
+                            {% if results.number_info.location_data.area_info.coverage %}
+                            <li><strong>Coverage:</strong> {{ results.number_info.location_data.area_info.coverage }}</li>
+                            {% endif %}
+                        </ul>
+                        {% else %}
+                        <p class="text-muted">Detailed area information not available</p>
+                        {% endif %}
+                        
+                        <h6 class="mt-3"><i class="fas fa-crosshairs"></i> Coordinates</h6>
+                        <p>
+                            <strong>Latitude:</strong> {{ results.number_info.location_data.coordinates.latitude }}<br>
+                            <strong>Longitude:</strong> {{ results.number_info.location_data.coordinates.longitude }}<br>
+                            <span class="badge bg-info">Precision: {{ results.number_info.location_data.coordinates.precision }}</span>
+                        </p>
+                        
+                        {% if results.number_info.location_data.timezone_data.current_time %}
+                        <h6 class="mt-3"><i class="fas fa-clock"></i> Local Time</h6>
+                        <p>{{ results.number_info.location_data.timezone_data.current_time }}</p>
+                        {% endif %}
+                    </div>
+                </div>
+                {% else %}
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> Precise location data not available for this phone number.
+                </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- Carrier & Location Information -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-tower-broadcast"></i> Carrier & Network Information
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row">
+                    <div class="col-md-3">
+                        <h6>Country</h6>
+                        <p>
+                            {% if results.number_info.country_name %}
+                                {{ results.number_info.country_name }}
+                            {% else %}
+                                <span class="text-muted">Unknown</span>
+                            {% endif %}
+                        </p>
+                        
+                        <h6>Country Code</h6>
+                        <p>
+                            {% if results.number_info.country_code %}
+                                <code>{{ results.number_info.country_code }}</code>
+                            {% else %}
+                                <span class="text-muted">Unknown</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    
+                    <div class="col-md-3">
+                        <h6>Carrier</h6>
+                        <p>
+                            {% if results.number_info.carrier and results.number_info.carrier != 'Unknown' %}
+                                {{ results.number_info.carrier }}
+                            {% else %}
+                                <span class="text-muted">Unknown</span>
+                            {% endif %}
+                        </p>
+                        
+                        <h6>Line Type</h6>
+                        <p>
+                            {% if results.number_info.line_type %}
+                                <span class="badge bg-secondary">{{ results.number_info.line_type }}</span>
+                            {% else %}
+                                <span class="text-muted">Unknown</span>
+                            {% endif %}
+                        </p>
+                    </div>
+                    
+                    <div class="col-md-6">
+                        <h6>Time Zones</h6>
+                        {% if results.number_info.timezones %}
+                            {% for tz in results.number_info.timezones %}
+                                <span class="badge bg-info me-1">{{ tz }}</span>
+                            {% endfor %}
+                        {% else %}
+                            <p class="text-muted">No timezone information available</p>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Social Media & OSINT Analysis -->
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-users"></i> Social Media & OSINT Analysis
+                </h5>
+            </div>
+            <div class="card-body">
+                {% if results.social_data %}
+                    <div class="row">
+                        <div class="col-md-6">
+                            <h6>Risk Assessment</h6>
+                            <div class="progress mb-3">
+                                {% set risk_score = results.social_data.risk_score %}
+                                <div class="progress-bar 
+                                    {% if risk_score < 30 %}bg-success
+                                    {% elif risk_score < 70 %}bg-warning
+                                    {% else %}bg-danger{% endif %}" 
+                                    style="width: {{ risk_score }}%">
+                                    {{ risk_score }}% Risk
+                                </div>
+                            </div>
+                            
+                            <h6>Reputation Data</h6>
+                            {% if results.social_data.reputation %}
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item d-flex justify-content-between">
+                                        <span>Spam Reports:</span>
+                                        <span class="badge bg-warning">{{ results.social_data.reputation.spam_reports }}</span>
+                                    </li>
+                                    <li class="list-group-item d-flex justify-content-between">
+                                        <span>Scam Reports:</span>
+                                        <span class="badge bg-danger">{{ results.social_data.reputation.scam_reports }}</span>
+                                    </li>
+                                    <li class="list-group-item d-flex justify-content-between">
+                                        <span>Telemarketing:</span>
+                                        <span class="badge bg-info">{{ results.social_data.reputation.telemarketing_reports }}</span>
+                                    </li>
+                                </ul>
+                            {% else %}
+                                <p class="text-muted">No reputation data available</p>
+                            {% endif %}
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <h6>Carrier Analysis</h6>
+                            {% if results.social_data.carrier_analysis %}
+                                <ul class="list-group list-group-flush">
+                                    <li class="list-group-item d-flex justify-content-between">
+                                        <span>VoIP Number:</span>
+                                        <span class="badge {% if results.social_data.carrier_analysis.is_voip %}bg-warning{% else %}bg-success{% endif %}">
+                                            {% if results.social_data.carrier_analysis.is_voip %}Yes{% else %}No{% endif %}
+                                        </span>
+                                    </li>
+                                    <li class="list-group-item d-flex justify-content-between">
+                                        <span>Disposable:</span>
+                                        <span class="badge {% if results.social_data.carrier_analysis.is_disposable %}bg-danger{% else %}bg-success{% endif %}">
+                                            {% if results.social_data.carrier_analysis.is_disposable %}Yes{% else %}No{% endif %}
+                                        </span>
+                                    </li>
+                                    <li class="list-group-item">
+                                        <span>Provider Type:</span>
+                                        <span class="text-muted">{{ results.social_data.carrier_analysis.provider_type }}</span>
+                                    </li>
+                                </ul>
+                            {% else %}
+                                <p class="text-muted">No carrier analysis data available</p>
+                            {% endif %}
+                            
+                            <h6 class="mt-3">Public Directories</h6>
+                            {% if results.social_data.public_directories %}
+                                {% for source, data in results.social_data.public_directories.items() %}
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span>{{ source.title() }}:</span>
+                                        <span class="badge {% if data.found %}bg-success{% else %}bg-secondary{% endif %}">
+                                            {% if data.found %}Found{% else %}Not Found{% endif %}
+                                        </span>
+                                    </div>
+                                {% endfor %}
+                            {% else %}
+                                <p class="text-muted">No directory data available</p>
+                            {% endif %}
+                        </div>
+                    </div>
+                {% else %}
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> Social media analysis data not available
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+        
+        <!-- OSINT Report -->
+        {% if results.osint_report %}
+        <div class="card mb-4">
+            <div class="card-header">
+                <h5 class="mb-0">
+                    <i class="fas fa-file-alt"></i> OSINT Report
+                </h5>
+            </div>
+            <div class="card-body">
+                <h6>Executive Summary</h6>
+                {% if results.osint_report.executive_summary %}
+                    <ul class="list-unstyled">
+                        {% for item in results.osint_report.executive_summary %}
+                            <li><i class="fas fa-check-circle text-success"></i> {{ item }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                
+                <h6>Recommendations</h6>
+                {% if results.osint_report.recommendations %}
+                    <ul>
+                        {% for rec in results.osint_report.recommendations %}
+                            <li>{{ rec }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+                
+                <h6>Data Sources</h6>
+                {% if results.osint_report.data_sources %}
+                    <ul class="list-unstyled">
+                        {% for source in results.osint_report.data_sources %}
+                            <li><i class="fas fa-database text-info"></i> {{ source }}</li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        
+        <!-- Disclaimer -->
+        <div class="alert alert-warning">
+            <h6><i class="fas fa-exclamation-triangle"></i> Important Disclaimer</h6>
+            <p class="mb-0">
+                This analysis is based on publicly available information and automated systems. 
+                Results may not be 100% accurate. This tool is for educational and legitimate research purposes only. 
+                Always respect privacy laws and obtain proper authorization before investigating phone numbers.
+            </p>
+        </div>
+    </div>
+</div>
+
+<script>
+function exportResults() {
+    const results = {
+        phone_number: "{{ results.phone_number }}",
+        analysis_time: "{{ results.timestamp }}",
+        number_info: {{ results.number_info | tojson }},
+        social_data: {{ results.social_data | tojson }},
+        osint_report: {{ results.osint_report | tojson }}
+    };
+    
+    const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(results, null, 2));
+    const downloadAnchorNode = document.createElement('a');
+    downloadAnchorNode.setAttribute("href", dataStr);
+    downloadAnchorNode.setAttribute("download", `phoneinfoga_${results.phone_number.replace(/[^a-zA-Z0-9]/g, '_')}_analysis.json`);
+    document.body.appendChild(downloadAnchorNode);
+    downloadAnchorNode.click();
+    downloadAnchorNode.remove();
+}
+</script>
+{% endblock %}
+
+{% block extra_scripts %}
+{% if results.number_info.location_data and results.number_info.location_data.coordinates %}
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Get location data
+    const locationData = {{ results.number_info.location_data | tojson }};
+    const coords = locationData.coordinates;
+    
+    if (coords && coords.latitude && coords.longitude) {
+        // Initialize the map
+        const map = L.map('location-map').setView([coords.latitude, coords.longitude], locationData.map_zoom || 10);
+        
+        // Add OpenStreetMap tiles with dark theme
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            subdomains: 'abcd',
+            maxZoom: 20
+        }).addTo(map);
+        
+        // Create marker icon
+        const markerIcon = L.divIcon({
+            className: 'custom-marker',
+            html: '<i class="fas fa-map-pin fa-3x text-danger"></i>',
+            iconSize: [30, 42],
+            iconAnchor: [15, 42]
+        });
+        
+        // Add marker with popup
+        let popupContent = '<div class="text-center"><strong>Phone Location</strong><br>';
+        popupContent += '<small>Lat: ' + coords.latitude + '<br>Lon: ' + coords.longitude + '</small>';
+        
+        if (locationData.area_info) {
+            if (locationData.area_info.city) {
+                popupContent += '<br><strong>' + locationData.area_info.city;
+                if (locationData.area_info.state) {
+                    popupContent += ', ' + locationData.area_info.state;
+                }
+                popupContent += '</strong>';
+            }
+        }
+        
+        popupContent += '<br><em>Precision: ' + coords.precision + '</em></div>';
+        
+        L.marker([coords.latitude, coords.longitude], {icon: markerIcon})
+            .addTo(map)
+            .bindPopup(popupContent)
+            .openPopup();
+        
+        // Add circle for precision indicator
+        let radius = 5000; // default 5km
+        if (coords.precision === 'city') {
+            radius = 10000;
+        } else if (coords.precision === 'country') {
+            radius = 100000;
+        }
+        
+        L.circle([coords.latitude, coords.longitude], {
+            color: '#dc3545',
+            fillColor: '#dc3545',
+            fillOpacity: 0.1,
+            radius: radius
+        }).addTo(map);
+    }
+});
+</script>
+{% endif %}
+{% endblock %}
